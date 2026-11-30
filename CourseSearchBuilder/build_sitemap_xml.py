@@ -19,7 +19,8 @@ def build_sitemap_xmls() -> None:
     sitemap_storage_container_name = os.environ["AzureStorageJSONFilesContainerName"]
 
     institutions_sitemap_blob_name = os.environ["AzureStorageInstitutionsSitemapsBlobName"]
-    institution_sitemap_xml_string = build_institutions_sitemap_xml()
+    institution_list = get_institutions()
+    institution_sitemap_xml_string = build_institutions_sitemap_xml(institution_list)
     upload_string_to_blob(
         blob_helper=blob_helper,
         storage_container_name=sitemap_storage_container_name,
@@ -28,7 +29,8 @@ def build_sitemap_xmls() -> None:
     )
 
     courses_sitemap_blob_name = "courses.xml"
-    courses_sitemap_xml_string = build_courses_sitemap_xml()
+    courses_list = get_collections("AzureCosmosDbCoursesCollectionId")
+    courses_sitemap_xml_string = build_courses_sitemap_xml(courses_list)
     upload_string_to_blob(
         blob_helper=blob_helper,
         storage_container_name=sitemap_storage_container_name,
@@ -37,8 +39,7 @@ def build_sitemap_xmls() -> None:
     )
 
 
-def build_institutions_sitemap_xml() -> str:
-    institution_list = get_institutions()
+def build_institutions_sitemap_xml(institution_list: list[dict[str, str]]) -> str:
     institution_params = get_institution_params(institution_list)
 
     institution_sitemap_builder = create_builder_for_type(
@@ -78,8 +79,7 @@ def upload_string_to_blob(
     )
 
 
-def build_courses_sitemap_xml() -> str:
-    courses_list = get_collections("AzureCosmosDbCoursesCollectionId")
+def build_courses_sitemap_xml(courses_list: list[dict[str, str]]) -> str:
     course_params = get_course_params(courses_list)
 
     courses_sitemap_builder = create_builder_for_type(
