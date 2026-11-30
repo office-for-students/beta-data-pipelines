@@ -7,14 +7,18 @@ import xmltodict
 from dotenv import load_dotenv
 
 from EtlPipeline.accreditations import Accreditations
-from EtlPipeline.course_docs import get_course_doc
-from EtlPipeline.course_docs import get_locids
+from EtlPipeline.course_docs import (
+    get_course_doc,
+    get_locids,
+)
 from EtlPipeline.kisaims import KisAims
 from EtlPipeline.locations import Locations
 from EtlPipeline.qualification_enricher import QualificationCourseEnricher
-from EtlPipeline.sector_salaries import GOSectorSalaries
-from EtlPipeline.sector_salaries import LEO3SectorSalaries
-from EtlPipeline.sector_salaries import LEO5SectorSalaries
+from EtlPipeline.sector_salaries import (
+    GOSectorSalaries,
+    LEO3SectorSalaries,
+    LEO5SectorSalaries,
+)
 from EtlPipeline.subject_enricher import SubjectCourseEnricher
 from EtlPipeline.ukrlp_enricher import UkRlpCourseEnricher
 
@@ -24,15 +28,17 @@ def main():
     load_dotenv()
 
     parser = argparse.ArgumentParser(
-        description='Ingests a specific KISCOURSE from a large XML file. Both institution ID and course ID must be provided.',
+        description='Ingests a specific KISCOURSE from a large XML file. Institution ID must be provided.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''
 Examples:
   # Ingest a course from a large XML file using course and institution ID
   python extract_course.py data.xml 10007845 ABC123
+  python extract_course.py data.xml 10007845
 
   # Using flags
   python extract_course.py -i input.xml -p 10007845 -c ABC123
+  python extract_course.py -i input.xml -p 10007845
 
 
 Requires the following environment variables to be set in either a .env file or os.env to function correctly:
@@ -46,7 +52,7 @@ Requires the following environment variables to be set in either a .env file or 
 - AzureStorageQualificationsBlobName
 - AzureStorageSubjectsContainerName
 - AzureStorageSubjectsBlobName
-        '''
+        ''',
     )
 
     parser.add_argument('input_file', nargs='?', help='Path to the input XML file')
@@ -81,7 +87,7 @@ Requires the following environment variables to be set in either a .env file or 
         args.input_file,
         output_filename,
         args.pubukprn,
-        args.kiscourseid
+        args.kiscourseid,
     )
 
     sys.exit(0 if success else 1)
@@ -91,7 +97,7 @@ def ingest_course(
         input_xml_filename,
         output_filename,
         pubukprn,
-        kiscourseid = None
+        kiscourseid=None,
 ):
     """
     Ingests courses from a large XML file based on institution and course IDs.
@@ -159,7 +165,7 @@ def ingest_course(
                 go_sector_salaries,
                 leo3_sector_salaries,
                 leo5_sector_salaries,
-                subject_enricher
+                subject_enricher,
             )
             enricher.enrich_course(course_doc)
             subject_enricher.enrich_course(course_doc)
