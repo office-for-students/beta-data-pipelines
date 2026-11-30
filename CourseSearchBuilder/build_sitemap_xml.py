@@ -1,80 +1,107 @@
 import io
 import os
-from datetime import datetime
-from io import StringIO
 
-from CourseSearchBuilder.get_collections import get_institutions, get_collections
+from CourseSearchBuilder.get_collections import (
+    get_collections,
+    get_institutions,
+)
+from CourseSearchBuilder.sitemap_builder import (
+    create_builder_for_type,
+    SitemapXMLType,
+)
 from SharedCode.blob_helper import BlobHelper
 
-base_url = "https://discoveruni.gov.uk"
+BASE_URL = os.environ["BASE_URL"]
 
 
-def build_sitemap_xml() -> None:
+def build_sitemap_xmls() -> None:
     blob_helper = BlobHelper()
-    institution_list = get_institutions()
-    course_list = get_collections("AzureCosmosDbCoursesCollectionId")
-    institution_params, course_params = build_param_lists(institution_list, course_list)
-    xml = """
-            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"""
-    xml_data = build_xml_string(institution_params + course_params, xml)
-    xml_file: StringIO = io.StringIO(xml_data)
-    storage_container_name = os.environ["AzureStorageJSONFilesContainerName"]
-    storage_blob_name = os.environ["AzureStorageInstitutionsSitemapsBlobName"]
-    blob_helper.write_stream_file(
-        storage_container_name=storage_container_name,
-        storage_blob_name=storage_blob_name,
-        encoded_file=xml_file.read().encode('utf-8')
+    sitemap_storage_container_name = os.environ["AzureStorageJSONFilesContainerName"]
+
+    institutions_sitemap_blob_name = os.environ["AzureStorageInstitutionsSitemapsBlobName"]
+    institution_sitemap_xml_string = build_institutions_sitemap_xml()
+    upload_string_to_blob(
+        blob_helper=blob_helper,
+        storage_container_name=sitemap_storage_container_name,
+        storage_blob_name=institutions_sitemap_blob_name,
+        content=institution_sitemap_xml_string,
+    )
+
+    courses_sitemap_blob_name = "courses.xml"
+    courses_sitemap_xml_string = build_courses_sitemap_xml()
+    upload_string_to_blob(
+        blob_helper=blob_helper,
+        storage_container_name=sitemap_storage_container_name,
+        storage_blob_name=courses_sitemap_blob_name,
+        content=courses_sitemap_xml_string,
     )
 
 
-def build_param_lists(institution_list: list, course_list: list) -> tuple:
+def build_institutions_sitemap_xml() -> str:
+    institution_list = get_institutions()
     institution_params = get_institution_params(institution_list)
-    course_params = get_course_params(course_list)
-    return institution_params, course_params
+
+    institution_sitemap_builder = create_builder_for_type(
+        sitemap_type=SitemapXMLType.INSTITUTIONS,
+        base_url=BASE_URL,
+        params=institution_params,
+    )
+    institution_sitemap_xml_string = institution_sitemap_builder.build_sitemap_xml()
+    return institution_sitemap_xml_string
 
 
-def get_institution_params(institution_list: list) -> list:
-    institution_params = list()
+def get_institution_params(institution_list: list[dict[str, str]]) -> list[dict[str, str]]:
+    institution_params = []
     for institution in institution_list:
-        institution_id = institution.get("institution", {}).get("pub_ukprn")
-        institution_params += [(institution_id, "en"), (institution_id, "cy")]
+        pub_ukprn = institution.get("institution", {}).get("pub_ukprn")
+        if pub_ukprn:
+            institution_params.append(
+                {
+                    "institution_id": pub_ukprn,
+                },
+            )
     return institution_params
 
 
-def get_course_params(course_list: list) -> list:
-    course_params = list()
+def upload_string_to_blob(
+        blob_helper: BlobHelper,
+        storage_container_name: str,
+        storage_blob_name: str,
+        content: str,
+) -> None:
+    content_file = io.StringIO(content)
+    encoded_file = content_file.read().encode("utf-8")
+    blob_helper.write_stream_file(
+        storage_container_name=storage_container_name,
+        storage_blob_name=storage_blob_name,
+        encoded_file=encoded_file,
+    )
+
+
+def build_courses_sitemap_xml() -> str:
+    courses_list = get_collections("AzureCosmosDbCoursesCollectionId")
+    course_params = get_course_params(courses_list)
+
+    courses_sitemap_builder = create_builder_for_type(
+        sitemap_type=SitemapXMLType.COURSES,
+        base_url=BASE_URL,
+        params=course_params,
+    )
+    courses_sitemap_string = courses_sitemap_builder.build_sitemap_xml()
+    return courses_sitemap_string
+
+
+def get_course_params(course_list: list[dict[str, str]]) -> list[dict[str, str]]:
+    course_params = []
     for course in course_list:
         institution_id = course.get("institution_id")
         course_id = course.get("course", {}).get("kis_course_id")
         kis_mode = course.get("course", {}).get("mode", {}).get("label")
-        course_params += [(institution_id, course_id, kis_mode, "en"), (institution_id, course_id, kis_mode, "cy")]
+        course_params.append(
+            {
+                "institution_id": institution_id,
+                "course_id": course_id,
+                "kis_mode": kis_mode,
+            },
+        )
     return course_params
-
-
-def build_xml_string(arg_list: tuple, xml: str) -> str:
-    today = datetime.strftime(datetime.today(), "%Y-%m-%d")
-    centre_xml = """"""
-    for args in arg_list:
-        if len(args) == 4:
-            centre_xml += f"""    <url>
-                <loc>{build_course_details_url(*args)}></loc>
-                <lastmod>{today}</lastmod>
-            </url>
-        """
-        elif len(args) == 2:
-            centre_xml += f"""    <url>
-                <loc>{build_institution_details_url(*args)}></loc>
-                <lastmod>{today}</lastmod>
-            </url>
-        """
-    final_xml = f"""{xml}
-        {centre_xml}</urlset>"""
-    return final_xml
-
-
-def build_course_details_url(institution_id: str, course_id: str, kis_mode: str, language: str) -> str:
-    return f"{base_url}/{language}/course-details/{institution_id}/{course_id}/{kis_mode}/"
-
-
-def build_institution_details_url(institution_id: str, language: str) -> str:
-    return f"{base_url}/{language}/institution-details/{institution_id}/"
