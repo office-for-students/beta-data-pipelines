@@ -12,6 +12,7 @@ from CourseSearchBuilder.sitemap_builder import (
 from SharedCode.blob_helper import BlobHelper
 
 BASE_URL = os.environ["BASE_URL"]
+COURSE_SITEMAP_CHUNK_SIZE = int(os.environ["COURSE_SITEMAP_CHUNK_SIZE"])
 
 
 def build_sitemap_xmls() -> None:
@@ -28,15 +29,18 @@ def build_sitemap_xmls() -> None:
         content=institution_sitemap_xml_string,
     )
 
-    courses_sitemap_blob_name = "courses.xml"
+    courses_sitemap_blob_name = os.environ["AzureStorageCoursesSitemapsBlobName"]
     courses_list = get_collections("AzureCosmosDbCoursesCollectionId")
-    courses_sitemap_xml_string = build_courses_sitemap_xml(courses_list)
-    upload_string_to_blob(
-        blob_helper=blob_helper,
-        storage_container_name=sitemap_storage_container_name,
-        storage_blob_name=courses_sitemap_blob_name,
-        content=courses_sitemap_xml_string,
-    )
+    courses_chunks: list[list[dict[str, str]]] = chunk_list(courses_list, COURSE_SITEMAP_CHUNK_SIZE)
+    for index, chunk in enumerate(courses_chunks):
+        courses_sitemap_xml_string = build_courses_sitemap_xml(chunk)
+        chunk_file_name = courses_sitemap_blob_name.replace(".xml", f"_{index}.xml")
+        upload_string_to_blob(
+            blob_helper=blob_helper,
+            storage_container_name=sitemap_storage_container_name,
+            storage_blob_name=chunk_file_name,
+            content=courses_sitemap_xml_string,
+        )
 
 
 def build_institutions_sitemap_xml(institution_list: list[dict[str, str]]) -> str:
@@ -105,3 +109,10 @@ def get_course_params(course_list: list[dict[str, str]]) -> list[dict[str, str]]
             },
         )
     return course_params
+
+
+def chunk_list(items: list, chunk_size: int) -> list:
+    """Split a list into a list of lists, each with up to chunk_size items."""
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be at least 1")
+    return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
