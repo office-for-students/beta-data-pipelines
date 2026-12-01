@@ -97,6 +97,10 @@ Add the following to your local.settings.json:
 | AzureStorageSubjectsContainerName          | subjects                 | The name of the storage container in which the latest subjects csv file is located              |
 | AzureStoragePostcodesContainerName         | postcodes                | The name of the storage container in which the latest postcodes csv file is located             |
 | AzureStorageJSONFilesContainerName         | jsonfiles                | The name of the storage container in which the json files will be generated                     |
+| AzureStorageSitemapsContainerName          | sitemaps                 | The name of the storage container in which the sitemap files will be generated                  |
+| AzureStorageInstitutionsSitemapsBlobName   | institutions_sitemap.xml | The file where the institution sitemap.xml will be stored                                       |
+| AzureStorageCoursesSitemapsBlobName        | courses_sitemap.xml      | The file where the courses sitemap.xml will be stored                                           |
+| COURSE_SITEMAP_CHUNK_SIZE                  | 1000                     | The number of courses per batch when generating course page sitemaps                            |
 | AzureStorageQualificationsContainerName    | qualifications           | The name of the storage container in which the latest qualification level csv file is located   |
 | AzureStorageWelshUnisContainerName         | welsh-unis               | The name of the storage container in which the latest welsh university csv file is located      |
 | AzureStorageInstitutionsCYJSONFileBlobName | institutions_cy.json     | The name of the storage blob for the welsh institution json file                                |
@@ -114,10 +118,7 @@ Add the following to your local.settings.json:
 | StopEtlPipelineOnWarning                   | false                    | Boolean flag to stop function worker on a warning                                               |
 | StorageUrl                                 | {retrieve from portal}   | The url to the top level storage                                                                |
 | TimeInMinsToWaitBeforeCreateNewDataSet     | 120                      | You may need to reduce this time if you wish to run more frequently -e.g., to retry after a fix |
-| AzureStorageInstitutionsSitemapsBlobName   | institutions_sitemap.xml | The file where the institution sitemap.xml will be stored                                       |
-| AzureStorageCoursesSitemapsBlobName        | courses_sitemap.xml      | The file where the courses sitemap.xml will be stored                                           |
 | BASE_URL                                   |                          | The base URL of prod, used when generating sitemap URLs                                         |
-| COURSE_SITEMAP_CHUNK_SIZE                  | 1000                     | The number of courses per batch when generating course page sitemaps                            |
 
 #### Running Service
 
