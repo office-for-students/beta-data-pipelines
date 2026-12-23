@@ -9,14 +9,15 @@ them bubble up. This should help flush out problems
 during development and testing.
 """
 import datetime
-import time
 import inspect
 import logging
 import os
 import sys
 import traceback
-from typing import Callable
-from typing import List
+from typing import (
+    Callable,
+    List,
+)
 
 import defusedxml.ElementTree as ET
 import xmltodict
@@ -170,7 +171,6 @@ def load_course_docs(xml_string, version):
                     # Reset values
                     new_docs = []
                     sproc_count = 0
-                    time.sleep(2)
             except Exception as e:
 
                 courses_failed += 1
